@@ -1,0 +1,675 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>سلّوم - مراجعة الباك</title>
+<style>
+:root{color-scheme:dark;--bg:#171427;--card:#242038;--ink:#f1eefb;--soft:#aaa3c7;--hi:#ffb86b;--ok:#6fdcb5}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);font-family:system-ui,Tahoma,sans-serif;line-height:1.7;padding:14px 14px 96px;max-width:600px;margin:auto}
+h2{font-size:1.15rem;margin:18px 0 8px}
+.card{display:block;width:100%;background:var(--card);border-radius:14px;padding:14px;margin-bottom:10px}
+button,select,input,textarea,a.btn{font:inherit;color:var(--ink);background:#373155;border:0;border-radius:12px;padding:10px 14px;min-height:50px}
+button{cursor:pointer;text-align:start}
+.hi{background:var(--hi);color:#171427;font-weight:700}
+input:not([type=checkbox]),textarea,select{width:100%;margin-bottom:8px}
+a.btn{display:block;text-decoration:none;margin-bottom:8px}
+input[type=checkbox]{width:26px;height:26px;min-height:0;margin-inline-end:10px;vertical-align:middle}
+.big{font-size:4rem;color:var(--hi);text-align:center;line-height:1.2}
+.bar{height:9px;background:#100e1c;border-radius:9px;overflow:hidden}.bar i{display:block;height:100%;background:var(--ok)}
+.fr{direction:ltr;text-align:left;white-space:pre-line;overflow-wrap:anywhere}
+.soft{color:var(--soft);font-size:.9rem}
+iframe{width:100%;aspect-ratio:16/9;border:0;border-radius:12px}
+body{padding:14px 88px 14px 14px}
+nav{position:fixed;top:0;bottom:0;right:0;width:76px;display:flex;flex-direction:column;gap:6px;padding:8px 6px;background:#100e1c;overflow-y:auto}
+nav button{flex:none;min-height:54px;padding:4px 2px;text-align:center;font-size:.68rem;line-height:1.3}
+nav button span{display:block;font-size:1.2rem}
+nav button.on{background:var(--hi);color:#171427;font-weight:700}
+canvas{width:100%;background:#100e1c;border-radius:12px}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<nav>
+  <button data-p="home" onclick="go('home')"><span>🏠</span>الرئيسية</button>
+  <button data-p="subjects" onclick="go('subjects')"><span>📚</span>الدروس</button>
+  <button data-p="errors" onclick="go('errors')"><span>📝</span>الأخطاء</button>
+  <button data-p="cards" onclick="go('cards')"><span>🃏</span>البطاقات</button>
+  <button data-p="lab" onclick="go('lab')"><span>🧪</span>المختبر</button>
+  <button data-p="annales" onclick="go('annales')"><span>🎓</span>الوطنيات</button>
+  <button data-p="chat" onclick="go('chat')"><span>💬</span>بروف لحسن</button>
+</nav>
+<script>
+/* ===== 1. المواد والفصول (الأول فـ كل سطر هو المعامل) ===== */
+const SUBJECTS = {
+ 'Mathématiques':[7,'Limites et continuité','Dérivation et étude de fonctions','Suites numériques','Fonctions logarithmes','Fonctions exponentielles','Nombres complexes','Fonctions primitives','Calcul intégral','Équations différentielles','Géométrie dans l’espace','Dénombrement et probabilités'],
+ 'Physique-Chimie':[7,'Ondes mécaniques progressives','Ondes progressives périodiques','Propagation d’une onde lumineuse','Décroissance radioactive','Noyaux, masse et énergie','Dipôle RC','Dipôle RL','Circuit RLC série','Modulation d’amplitude','Lois de Newton','Chute verticale','Mouvements plans','Satellites et planètes','Rotation autour d’un axe fixe','Systèmes oscillants','Aspects énergétiques','Atome et mécanique de Newton','Transformations lentes et rapides','Suivi temporel et vitesse','Transformations dans les deux sens','État d’équilibre','Réactions acido-basiques','Évolution spontanée','Piles','Électrolyse','Estérification et hydrolyse','Contrôle de l’évolution'],
+ 'SVT':[5,'Matière organique et flux d’énergie','Information génétique et expression','Reproduction sexuée et génétique','Matières organiques et inorganiques','Géologie et chaînes de montagnes'],
+ 'Anglais':[2,'Grammar','Vocabulary units','Reading','Writing'],
+ 'Philosophie':[2,'La personne','Autrui','Théorie et expérience','La vérité','L’État','Le droit et la justice','Le devoir','La liberté']
+};
+
+/* ===== 2. محتوى الدروس: باش تزيد درس، زيد بلوك بنفس سمية الفصل =====
+   s: ملخص، f: قوانين، e: مثال محلول، x: تمارين [سؤال، حل]
+   q: أسئلة [سؤال، الجواب الصحيح، غلط، غلط، شرح]              */
+const CONTENT = {
+'Limites et continuité':{
+ s:'La limite décrit le comportement de f près d’un point ou à l’infini. f est continue en a si lim f(x) = f(a) quand x → a.',
+ f:'lim sin(x)/x = 1 (x → 0)\nÀ l’infini, un polynôme se comporte comme son terme de plus haut degré.\nTVI : f continue sur [a,b] et f(a)·f(b) < 0 ⇒ f(x)=0 a au moins une solution dans ]a,b[. Si f est strictement monotone, elle est unique.',
+ e:'lim (√(x²+x) − x), x → +∞\n1) Forme indéterminée ∞ − ∞\n2) Conjugué : x / (√(x²+x) + x)\n3) Pour x > 0 : 1 / (√(1+1/x) + 1)\n4) Limite = 1/2',
+ x:[['Facile : lim (x²−1)/(x−1), x → 1','(x−1)(x+1)/(x−1) = x+1 → 2'],
+    ['Moyen : lim (√(1+x) − 1)/x, x → 0','Conjugué : 1/(√(1+x)+1) → 1/2'],
+    ['Difficile : montrer que x³+x−1=0 a une unique solution α et que 0,5 < α < 0,75','f continue, f′(x)=3x²+1 > 0. f(0,5) = −0,375 < 0 et f(0,75) ≈ 0,17 > 0. TVI.']],
+ q:[['lim (3x²−x)/(x²+1), x → +∞','3','0','+∞','Rapport des termes dominants : 3x²/x².'],
+    ['lim sin(x)/x, x → 0','1','0','+∞','Limite usuelle.'],
+    ['lim (x²−4)/(x−2), x → 2','4','0','2','On simplifie : x+2.'],
+    ['lim (√(x+1) − √x), x → +∞','0','1','+∞','Conjugué : 1/(√(x+1)+√x).'],
+    ['f continue sur [a,b] et f(a)·f(b)<0. Alors f(x)=0 a…','au moins une solution','aucune solution','toujours une seule solution','L’unicité demande la monotonie stricte.']]},
+'Dérivation et étude de fonctions':{
+ s:'f est dérivable en a si (f(x) − f(a))/(x − a) a une limite finie quand x → a. f′(a) est la pente de la tangente.',
+ f:'Tangente : y = f′(a)(x − a) + f(a)\n(uv)′ = u′v + uv′\n(u/v)′ = (u′v − uv′)/v²\n(uⁿ)′ = n·u′·uⁿ⁻¹\n(√u)′ = u′/(2√u)\nf′ > 0 : f croissante ; f′ < 0 : f décroissante\nf″ s’annule en changeant de signe : point d’inflexion',
+ e:'f(x) = x³ − 3x + 1\n1) f′(x) = 3(x − 1)(x + 1)\n2) f′ > 0 à l’extérieur de [−1, 1], f′ < 0 sur ]−1, 1[\n3) Maximum local f(−1) = 3\n4) Minimum local f(1) = −1',
+ x:[['Facile : dériver (2x+1)³','3 × 2 × (2x+1)² = 6(2x+1)²'],
+    ['Moyen : tangente à x² au point d’abscisse 1','y = 2(x−1) + 1 = 2x − 1'],
+    ['Difficile : minimum de x + 1/x sur ]0, +∞[','f′ = 1 − 1/x², négative avant 1, positive après. Minimum f(1) = 2.']],
+ q:[['La dérivée de x⁴ est…','4x³','x³','4x⁴','(xⁿ)′ = n·xⁿ⁻¹'],
+    ['f(x) = √x. f′(4) = ?','1/4','1/2','2','f′(x) = 1/(2√x)'],
+    ['Pente de la tangente à x² − 3x en x = 2','1','−2','4','f′(x) = 2x − 3'],
+    ['Si f′ < 0 sur un intervalle I, alors f est…','décroissante','croissante','constante','Le signe de f′ donne les variations.'],
+    ['La dérivée de x/(x+1) est…','1/(x+1)²','−1/(x+1)²','1','(x+1 − x)/(x+1)²']]},
+'Dipôle RC':{
+ s:'Un condensateur en série avec une résistance se charge ou se décharge progressivement, selon une loi exponentielle.',
+ f:'q = C·uC\ni = dq/dt = C·duC/dt (convention récepteur)\nCharge : RC·duC/dt + uC = E\nuC = E(1 − e^(−t/τ))\nDécharge : uC = E·e^(−t/τ)\nτ = RC\nÉnergie : Ee = ½·C·uC²',
+ e:'R = 10 kΩ, C = 100 µF, E = 6 V\n1) τ = RC = 1 s\n2) uC(τ) = 0,63 × 6 ≈ 3,8 V\n3) Ee max = ½ × 10⁻⁴ × 36 = 1,8 × 10⁻³ J',
+ x:[['Facile : R = 1 kΩ, C = 1 µF. τ ?','τ = 10³ × 10⁻⁶ = 1 ms'],
+    ['Moyen : établir l’équation différentielle de la charge','E = uR + uC, uR = R·i = RC·duC/dt, donc RC·duC/dt + uC = E'],
+    ['Difficile : pendant la charge, quand a-t-on uC = E/2 ?','1 − e^(−t/τ) = 1/2, donc t = τ·ln 2 ≈ 0,69τ']],
+ q:[['L’unité de τ = RC est…','la seconde','le farad','l’ohm','τ est un temps.'],
+    ['Condensateur déchargé : à t = 0 de la charge, uC = ?','0','E','E/2','uC est continue.'],
+    ['Après 5τ de charge, uC vaut environ…','E','0','0,37E','Le régime permanent est atteint.'],
+    ['En décharge, à t = τ, uC vaut environ…','0,37E','0,63E','0,5E','e^(−1) ≈ 0,37'],
+    ['Si on double C, τ est…','doublé','divisé par 2','inchangé','τ = RC']]},
+'Transformations lentes et rapides':{
+ s:'Une transformation rapide semble instantanée. Une transformation lente dure assez pour être suivie (secondes, heures…). Les réactions d’oxydoréduction sont des transferts d’électrons.',
+ f:'Oxydant + n e⁻ = Réducteur\nL’oxydant gagne des électrons, le réducteur en cède.\nFacteurs cinétiques : température et concentrations des réactifs.\nTrempe : refroidissement brusque qui freine la réaction.',
+ e:'Ions peroxodisulfate et iodure (transformation lente)\n1) S₂O₈²⁻ + 2e⁻ = 2SO₄²⁻\n2) 2I⁻ = I₂ + 2e⁻\n3) Bilan : S₂O₈²⁻ + 2I⁻ → 2SO₄²⁻ + I₂',
+ x:[['Facile : citer deux facteurs cinétiques','La température et la concentration des réactifs.'],
+    ['Moyen : demi-équation du couple H₂O₂/H₂O','H₂O₂ + 2H⁺ + 2e⁻ = 2H₂O'],
+    ['Difficile : bilan entre MnO₄⁻ et H₂C₂O₄ (couples MnO₄⁻/Mn²⁺ et CO₂/H₂C₂O₄)','2MnO₄⁻ + 5H₂C₂O₄ + 6H⁺ → 2Mn²⁺ + 10CO₂ + 8H₂O']],
+ q:[['La précipitation du chlorure d’argent est…','rapide','lente','impossible','Le précipité apparaît immédiatement.'],
+    ['Augmenter la température…','accélère la réaction','ralentit la réaction','n’a aucun effet','La température est un facteur cinétique.'],
+    ['Un oxydant est une espèce qui…','gagne des électrons','cède des électrons','cède des protons','Ox + n e⁻ = Red'],
+    ['La trempe d’un mélange réactionnel sert à…','freiner fortement la réaction','accélérer la réaction','changer les produits','On bloque pour doser.'],
+    ['Dans 2I⁻ = I₂ + 2e⁻, I⁻ est…','le réducteur','l’oxydant','un catalyseur','Il cède des électrons.']]},
+'Suites numériques':{
+ s:'Une suite (uₙ) associe un réel à chaque entier n. On étudie sa nature, sa monotonie et sa limite.',
+ f:'Arithmétique : uₙ = u₀ + n·r\nSomme = nombre de termes × (premier + dernier)/2\nGéométrique : uₙ = u₀·qⁿ\nSomme = premier × (1 − qᴺ)/(1 − q), N termes, q ≠ 1\n|q| < 1 ⇒ qⁿ → 0\nCroissante et majorée ⇒ convergente',
+ e:'u₀ = 1, uₙ₊₁ = uₙ/2 + 1\n1) Poser vₙ = uₙ − 2\n2) vₙ₊₁ = vₙ/2 : géométrique, v₀ = −1\n3) uₙ = 2 − (1/2)ⁿ\n4) lim uₙ = 2',
+ x:[['Facile : arithmétique, u₀ = 3, r = 2. u₁₀ ?','u₁₀ = 3 + 20 = 23'],
+    ['Moyen : 1 + 2 + 4 + … + 2⁹','(1 − 2¹⁰)/(1 − 2) = 1023'],
+    ['Difficile : u₀ = 0, uₙ₊₁ = √(2 + uₙ). Étudier la convergence','Par récurrence 0 ≤ uₙ < 2. uₙ₊₁² − uₙ² = (2 − uₙ)(1 + uₙ) > 0 : croissante, donc convergente. l = √(2 + l) donne l = 2.']],
+ q:[['Arithmétique, u₀ = 5, r = −1. u₅ = ?','0','10','−5','u₅ = 5 − 5'],
+    ['Géométrique, u₀ = 2, q = 3. u₃ = ?','54','18','11','2 × 3³'],
+    ['lim (1/3)ⁿ = ?','0','1','+∞','|q| < 1'],
+    ['Une suite croissante et majorée est…','convergente','divergente vers +∞','constante','Théorème de convergence monotone.'],
+    ['1 + 3 + 5 + 7 + 9 = ?','25','24','30','5 × (1+9)/2']]},
+'Ondes progressives périodiques':{
+ s:'Une source périodique crée une onde à double périodicité : temporelle (période T) et spatiale (longueur d’onde λ).',
+ f:'λ = v·T = v/f\nPoints en phase : d = k·λ\nPoints en opposition de phase : d = (2k+1)·λ/2\nMilieu dispersif : v dépend de f\nDiffraction nette si l’ouverture a ≤ λ ; f et λ sont conservées',
+ e:'f = 50 Hz, v = 10 m/s, SM = 0,5 m\n1) λ = v/f = 0,2 m\n2) SM/λ = 2,5\n3) M vibre en opposition de phase avec S',
+ x:[['Facile : T = 0,02 s. f ?','f = 1/T = 50 Hz'],
+    ['Moyen : λ = 4 cm, f = 25 Hz. v ?','v = λ·f = 1 m/s'],
+    ['Difficile : v = 2 m/s, f = 40 Hz, SM = 17,5 cm. Phase et retard ?','λ = 5 cm, SM = 3,5λ : opposition. τ = SM/v = 87,5 ms']],
+ q:[['La relation correcte est…','λ = v/f','λ = v·f','λ = f/v','λ = v·T = v/f'],
+    ['f = 20 Hz, λ = 0,1 m. v = ?','2 m/s','200 m/s','0,005 m/s','v = λ·f'],
+    ['Deux points distants de 3λ sont…','en phase','en opposition','immobiles','d = k·λ'],
+    ['Lors de la diffraction, la fréquence…','ne change pas','double','diminue','Elle est imposée par la source.'],
+    ['Dans un milieu dispersif, v dépend de…','la fréquence','la couleur du récipient','la distance SM','Définition de la dispersion.']]},
+'Suivi temporel et vitesse':{
+ s:'On suit l’avancement x au cours du temps par dosage, conductimétrie, pression ou volume de gaz.',
+ f:'Vitesse volumique : v = (1/V)·dx/dt\nTemps de demi-réaction : x(t½) = x_f/2\nGaz parfait : P·V = n·R·T\nConductivité : σ = Σ λᵢ·[Xᵢ]',
+ e:'V = 0,1 L, pente de la tangente dx/dt = 2×10⁻⁴ mol/s\n1) v = (1/V)·dx/dt\n2) v = 2×10⁻³ mol·L⁻¹·s⁻¹',
+ x:[['Facile : x_f = 0,04 mol. x(t½) ?','0,02 mol'],
+    ['Moyen : ΔP = 8314 Pa, V = 1 L, T = 300 K. n du gaz formé ?','n = ΔP·V/(RT) = 8314×10⁻³/(8,314×300) ≈ 3,3×10⁻³ mol'],
+    ['Difficile : σ varie linéairement avec x (réaction totale). σ à t½ ?','σ = σ₀ + a·x. À x_f/2 : σ = (σ₀ + σ_f)/2']],
+ q:[['L’unité de la vitesse volumique peut être…','mol·L⁻¹·s⁻¹','mol·s','L·mol⁻¹','(1/V)·dx/dt'],
+    ['À t½, l’avancement vaut…','x_f/2','x_f','2x_f','Définition.'],
+    ['En général, au cours du temps la vitesse…','diminue','augmente','reste nulle','Les réactifs s’épuisent.'],
+    ['Graphiquement, v est liée à…','la pente de la tangente à x(t)','l’ordonnée à l’origine','l’aire sous x(t)','v = (1/V)·dx/dt'],
+    ['La conductimétrie convient quand…','des ions varient','tout est moléculaire et neutre','rien ne change','σ dépend des ions.']]},
+'Fonctions logarithmes':{
+ s:'ln est définie et strictement croissante sur ]0, +∞[. C’est la primitive de 1/x qui s’annule en 1.',
+ f:'ln 1 = 0, ln e = 1\nln(ab) = ln a + ln b\nln(a/b) = ln a − ln b\nln(aⁿ) = n·ln a\n(ln u)′ = u′/u\nlim ln x = +∞ (x → +∞), −∞ (x → 0⁺)\nlim x·ln x = 0 (x → 0⁺), lim ln x / x = 0 (x → +∞)',
+ e:'ln x + ln(x − 1) = ln 2\n1) Domaine : x > 1\n2) x(x − 1) = 2\n3) x = 2 ou x = −1\n4) Solution : x = 2',
+ x:[['Facile : ln(e³)','3'],['Moyen : dériver ln(x² + 1)','2x/(x² + 1)'],['Difficile : montrer que ln x < x pour x > 0','f(x) = x − ln x, f′ = 1 − 1/x. Minimum f(1) = 1 > 0.']],
+ q:[['Domaine de ln(x − 3)','] 3, +∞ [','] 0, +∞ [','ℝ','x − 3 > 0'],['ln 8 = ?','3 ln 2','4 ln 2','ln 2 + 3','8 = 2³'],['lim x·ln x, x → 0⁺','0','−∞','1','Limite usuelle.'],['(ln 2x)′ = ?','1/x','1/(2x)','2/x','u′/u = 2/(2x)'],['ln x = 1 ⇔','x = e','x = 1','x = 0','ln e = 1']]},
+'Propagation d’une onde lumineuse':{
+ s:'La lumière est une onde électromagnétique qui se propage aussi dans le vide. La diffraction montre son caractère ondulatoire.',
+ f:'λ = c/ν, c = 3×10⁸ m/s\nn = c/v\nλ dans le milieu = λ₀/n\nÉcart angulaire : θ = λ/a\nTache centrale : L = 2λD/a\nPrisme : sin i = n·sin r, A = r + r′, D = i + i′ − A',
+ e:'λ = 633 nm, a = 0,1 mm, D = 2 m\n1) L = 2λD/a\n2) L = 2 × 633×10⁻⁹ × 2 / 10⁻⁴ ≈ 2,5 cm',
+ x:[['Facile : fréquence pour λ = 600 nm','ν = c/λ = 5×10¹⁴ Hz'],['Moyen : n = 1,5 et λ₀ = 600 nm. v et λ ?','v = 2×10⁸ m/s, λ = 400 nm'],['Difficile : L = 3 cm, D = 1,5 m, λ = 600 nm. a ?','a = 2λD/L = 60 µm']],
+ q:[['En passant de l’air au verre, ce qui ne change pas :','la fréquence','la vitesse','la longueur d’onde','Elle dépend de la source.'],['Si a diminue, la tache centrale…','s’élargit','rétrécit','ne change pas','L = 2λD/a'],['La lumière dans le vide…','se propage','ne se propage pas','devient mécanique','Onde électromagnétique.'],['Unité de θ','radian','mètre','hertz','C’est un angle.'],['Le prisme disperse la lumière blanche car…','n dépend de la fréquence','le verre ajoute des couleurs','c change dans le vide','Milieu dispersif.']]},
+'État d’équilibre':{
+ s:'Une transformation limitée aboutit à un équilibre où réactifs et produits coexistent, avec des concentrations constantes.',
+ f:'τ = x_f / x_max\nPour aA + bB ⇌ cC + dD (en solution) :\nQr = [C]ᶜ[D]ᵈ / ([A]ᵃ[B]ᵇ)\nSolvant et solides n’apparaissent pas\nK = Qr à l’équilibre, dépend de la température\n[H₃O⁺] = 10^(−pH)',
+ e:'Acide éthanoïque : C = 10⁻² mol/L, pH = 3,4\n1) [H₃O⁺] ≈ 4×10⁻⁴ mol/L\n2) τ = [H₃O⁺]/C = 4 %\n3) K = (4×10⁻⁴)² / (10⁻² − 4×10⁻⁴) ≈ 1,7×10⁻⁵',
+ x:[['Facile : que signifie τ = 1 ?','La transformation est totale.'],['Moyen : acide, C = 0,1 mol/L, pH = 3. τ ?','τ = 10⁻³/0,1 = 1 %'],['Difficile : exprimer K d’un monoacide avec C et τ','K = C·τ²/(1 − τ)']],
+ q:[['τ < 1 signifie que la transformation est…','limitée','totale','impossible','x_f < x_max'],['K dépend de…','la température','la concentration initiale','le volume du bécher','Constante d’équilibre.'],['En solution aqueuse, l’eau solvant dans Qr…','n’apparaît pas','apparaît au numérateur','apparaît au carré','Le solvant est omis.'],['À l’équilibre, les concentrations…','restent constantes','sont nulles','augmentent sans fin','Équilibre dynamique.'],['À l’équilibre, Qr est égal à…','K','τ','0','Qr,éq = K']]},
+'Ondes mécaniques progressives':{
+ s:'Une onde mécanique est la propagation d’une perturbation dans un milieu matériel. Elle transporte de l’énergie sans transport de matière. Transversale : perturbation ⟂ propagation. Longitudinale : même direction.',
+ f:'v = d / Δt\nRetard : τ = SM / v\ny_M(t) = y_S(t − τ)',
+ e:'v = 20 m/s, SM = 5 m.\n1) τ = SM / v\n2) τ = 5 / 20 = 0,25 s\n3) M reproduit le mouvement de S avec 0,25 s de retard.',
+ x:[['Facile : distance parcourue par un son (340 m/s) en 2 s ?','d = v·Δt = 680 m'],
+    ['Moyen : deux micros distants de 1,7 m, retard 5 ms. v ?','v = 1,7 / 0,005 = 340 m/s'],
+    ['Difficile : S vibre de t=0 à t=0,1 s, v=10 m/s. Quand M (SM=3 m) est-il en mouvement ?','τ = 0,3 s. M bouge de 0,3 s à 0,4 s.']],
+ q:[['Le son dans l’air est une onde…','longitudinale','transversale','électromagnétique','Compressions et dilatations.'],
+    ['Une onde mécanique transporte…','de l’énergie sans matière','de la matière','ni énergie ni matière','Les points oscillent sur place.'],
+    ['v = 10 m/s, SM = 2 m. τ = ?','0,2 s','5 s','20 s','τ = SM/v.'],
+    ['L’onde le long d’une corde secouée est…','transversale','longitudinale','sonore','Perturbation perpendiculaire.'],
+    ['Dans le vide, le son…','ne se propage pas','va plus vite','va à 340 m/s','Il faut un milieu matériel.']]}
+};
+
+/* ===== 3. الحفظ ===== */
+const read = k => { try { return JSON.parse(localStorage.getItem(k)) || {}; } catch(e){ return {}; } };
+const old = read('bacApp'); // معطيات التطبيق الأول إلا كانت
+const S = Object.assign({done:old.done||{}, pomo:old.pomo||{}, errors:old.errors||[], status:{}, notes:{}, video:{}, last:null}, read('sellom'));
+S.cards = S.cards || {};
+S.timer = S.timer || {work:true, left:3000, end:0};
+const save = () => { try { localStorage.setItem('sellom', JSON.stringify(S)); } catch(e){ alert('ما تحفظش. حل الملف فـ Chrome'); } };
+
+/* ===== 4. أدوات ===== */
+const app = document.getElementById('app');
+const esc = t => String(t).replace(/[&<>"]/g, c => '&#'+c.charCodeAt(0)+';');
+const dkey = d => d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();
+const STATUS = [['ما بديتوش',0],['كنقراه',35],['خاصو يتعاود',65],['متقن',100]];
+const chapters = s => SUBJECTS[s].slice(1);
+const value = c => STATUS[S.status[c]||0][1];
+const progress = list => Math.round(list.reduce((a,c)=>a+value(c),0)/list.length);
+const bar = p => `<div class="bar"><i style="width:${p}%"></i></div>`;
+const studied = k => Object.values(S.done[k]||{}).some(Boolean) || !!S.pomo[k];
+function streak(){
+  const d = new Date(); let n = 0;
+  if(!studied(dkey(d))) d.setDate(d.getDate()-1);
+  while(studied(dkey(d))){ n++; d.setDate(d.getDate()-1); }
+  return n;
+}
+
+/* ===== 5. الصفحات ===== */
+let page = ['home'];
+function go(name, arg){ page = [name, arg]; if(name==='cards') newDeck(); render(); scrollTo(0,0); if(name==='lab') startLab(); }
+function render(){
+  app.innerHTML = VIEWS[page[0]](page[1]);
+  const cur = ['lesson','quiz'].includes(page[0]) ? 'subjects' : page[0];
+  document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.p===cur));
+}
+
+const PLAN = [['إعادة الأخطاء'],['ماط','فيزيك','SVT'],['ماط','كيمياء','إنجليزية'],['ماط','فيزيك','SVT'],['ماط','كيمياء','فلسفة'],['ماط','فيزيك','إنجليزية'],['ماط','فيزيك','كيمياء']];
+const errorList = () => S.errors.map((e,i)=>`<div class="card"><b>${esc(e.sub)}</b> <bdi class="soft">${esc(e.les)}</bdi><p dir="auto">${esc(e.txt)}</p><button onclick="delError(${i})">صلحتو، مسحو</button></div>`).join('') || '<p class="soft">ما كاين حتى غلط.</p>';
+
+const VIEWS = {
+ home(){
+  const now = new Date(), day = now.getDay(), done = S.done[dkey(now)]||{};
+  const left = Math.max(0, Math.round((new Date(2027,5,1) - new Date(now.getFullYear(),now.getMonth(),now.getDate()))/864e5));
+  const all = Object.keys(SUBJECTS).flatMap(chapters);
+  return `<h1>سلّوم</h1><div class="big">${left}</div><p style="text-align:center">يوم للوطني. السلسلة: ${streak()} يوم</p>
+  ${day===0 ? '<h2>أخطاء الأسبوع</h2>'+errorList() : ''}
+  <h2>مؤقت Pomodoro</h2><div class="card" style="text-align:center"><div id="mode">${S.timer.work?'وقت القراية':'وقت الراحة'}</div><div class="big" id="clock" dir="ltr">${clock()}</div>
+  <button class="hi" onclick="startTimer()">بدا</button> <button onclick="stopTimer()">وقف</button> <button onclick="resetTimer()">عاود</button></div>
+  ${calendar()}<h2>برنامج اليوم</h2>${PLAN[day].map((n,i)=>`<label class="card"><input type="checkbox" ${done[i]?'checked':''} onchange="session(${i},this.checked)">${day%6 ? ['19:30','20:40','21:50'][i] : ''} ${n}</label>`).join('')}
+  <button class="card hi" onclick="${S.last ? "go('lesson',S.last)" : "go('subjects')"}">${S.last ? 'كمل من فين وقفتي: <bdi>'+S.last+'</bdi>' : 'بدا أول درس'}</button>
+  <h2>التقدم العام: ${progress(all)}%</h2>${bar(progress(all))}
+  ${Object.keys(SUBJECTS).map(s=>`<p><bdi>${s}</bdi>: ${progress(chapters(s))}%</p>${bar(progress(chapters(s)))}`).join('')}`;
+ },
+ subjects(){
+  return `<h2>الدروس</h2><input id="q" class="fr" placeholder="Rechercher un cours ou une loi" oninput="found.innerHTML=list(this.value)"><div id="found">${list('')}</div>`;
+ },
+ lesson(c){
+  const d = CONTENT[c];
+  return `<h2 class="fr">${c}</h2>${bar(value(c))}
+  <select onchange="S.status[page[1]]=+this.value;save();render()">${STATUS.map((x,i)=>`<option value="${i}" ${(S.status[c]||0)==i?'selected':''}>${x[0]}</option>`).join('')}</select>
+  ${d ? `<div class="card fr"><b>Résumé</b>\n${d.s}</div><div class="card fr"><b>Lois</b>\n${d.f}</div><div class="card fr"><b>Exemple résolu</b>\n${d.e}</div>
+   ${d.x.map(x=>`<details class="card fr"><summary>${x[0]}</summary>${x[1]}</details>`).join('')}
+   <button class="card hi" onclick="startQuiz()">بدا الكويز (5 أسئلة)</button>`
+   : '<p class="card soft">الملخص والكويز ديال هاد الفصل مازال ما تزادوش. تقدر تكتب ملاحظاتك وتزيد فيديو.</p>'}
+  <h2>ملاحظاتي</h2><textarea dir="auto" rows="4" oninput="S.notes[page[1]]=this.value;save()">${esc(S.notes[c]||'')}</textarea>
+  <h2>الفيديو</h2>${S.video[c] ? `<iframe src="https://www.youtube.com/embed/${S.video[c]}" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe><a class="btn" href="https://youtu.be/${S.video[c]}" target="_blank">ما خدامش؟ حلو فـ YouTube</a>` : ''}
+  <input id="url" class="fr" placeholder="https://youtu.be/..."><button onclick="addVideo()">حفظ الرابط</button>`;
+ },
+ quiz(){
+  if(Q.i >= Q.list.length) return `<div class="big">${Q.score}/${Q.list.length}</div><button class="card" onclick="go('lesson',Q.c)">رجع للدرس</button>`;
+  const q = Q.list[Q.i];
+  return `<p>سؤال ${Q.i+1} من ${Q.list.length}</p><div class="card fr">${esc(q[0])}</div>
+  ${Q.opts.map((o,i)=>`<button class="card fr" ${Q.pick!==null?'disabled':''} onclick="answer(${i})">${Q.pick!==null && o===q[1]?'✅ ':Q.pick===i?'❌ ':''}${esc(o)}</button>`).join('')}
+  ${Q.pick!==null ? `<div class="card fr">${q[4]}</div><button class="card hi" onclick="nextQ()">التالي</button>` : ''}`;
+ },
+ cards(){
+  return cardsView();
+ },
+ lab(){
+  return labView();
+ },
+ annales(){ return annalesView(); },
+ chat(){ return chatView(); },
+ errors(){
+  return `<h2>زيد غلط</h2><select id="es">${Object.keys(SUBJECTS).map(s=>`<option>${s}</option>`).join('')}</select><input id="el" placeholder="الدرس"><textarea id="et" placeholder="الشرح"></textarea><button class="hi" onclick="addError()">زيد</button><h2>الأخطاء</h2>${errorList()}`;
+ }
+};
+
+/* ===== 6. البحث ===== */
+function list(q){
+  const plain = t => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+  return Object.keys(SUBJECTS).map(s => {
+    const hits = chapters(s).filter(c => plain(c+' '+(CONTENT[c] ? CONTENT[c].s+CONTENT[c].f : '')).includes(plain(q)));
+    return hits.length ? `<h2 class="fr">${s} (coef ${SUBJECTS[s][0]})</h2>` + hits.map(c=>`<button class="card fr" onclick="openLesson('${s}',${chapters(s).indexOf(c)})">${c}${CONTENT[c]?' 📘':''} — <bdi>${STATUS[S.status[c]||0][0]}</bdi>${bar(value(c))}</button>`).join('') : '';
+  }).join('') || '<p>ما لقيت والو.</p>';
+}
+
+/* ===== 7. الأزرار ===== */
+function openLesson(s,i){ S.last = chapters(s)[i]; save(); go('lesson', S.last); }
+function session(i,on){ const k = dkey(new Date()); (S.done[k] = S.done[k]||{})[i] = on; save(); render(); }
+function addVideo(){
+  const m = document.getElementById('url').value.match(/(?:youtu\.be\/|v=|shorts\/|embed\/|live\/)([\w-]{11})/);
+  if(!m) return alert('الرابط ماشي ديال YouTube');
+  S.video[page[1]] = m[1]; save(); render();
+}
+function addError(){
+  const v = id => document.getElementById(id).value.trim();
+  if(!v('et')) return alert('كتب الشرح');
+  S.errors.unshift({sub:v('es'), les:v('el'), txt:v('et')}); save(); render();
+}
+function delError(i){ if(confirm('متأكد؟')){ S.errors.splice(i,1); save(); render(); } }
+
+/* ===== 8. الكويز ===== */
+let Q;
+const mix = a => a.sort(()=>Math.random()-.5);
+function startQuiz(){ const c = page[1]; Q = {c, list:CONTENT[c].q, i:0, score:0}; prepare(); go('quiz'); }
+function prepare(){ Q.pick = null; if(Q.list[Q.i]) Q.opts = mix(Q.list[Q.i].slice(1,4)); }
+function answer(i){
+  const q = Q.list[Q.i]; Q.pick = i;
+  if(Q.opts[i] === q[1]) Q.score++;
+  else {
+    const txt = q[0]+' → '+q[1];
+    if(!S.errors.some(e=>e.txt===txt)) S.errors.unshift({sub:'Quiz', les:Q.c, txt});
+    save();
+  }
+  render();
+}
+function nextQ(){
+  Q.i++; prepare();
+  if(Q.i === Q.list.length){ S.pomo[dkey(new Date())] = true; save(); }
+  render(); scrollTo(0,0);
+}
+/* ===== 9. مؤقت Pomodoro: 50 دقيقة قراية و10 راحة ===== */
+let audio;
+function clock(){ const t = S.timer.left; return String(Math.floor(t/60)).padStart(2,'0')+':'+String(t%60).padStart(2,'0'); }
+function beep(){
+  if(navigator.vibrate) navigator.vibrate([500,200,500]);
+  if(!audio) return;
+  audio.resume();
+  [0,.4,.8].forEach(d => {
+    const o = audio.createOscillator();
+    o.frequency.value = 880; o.connect(audio.destination);
+    o.start(audio.currentTime+d); o.stop(audio.currentTime+d+.25);
+  });
+}
+function tick(){
+  const T = S.timer;
+  if(!T.end) return;
+  const now = Date.now();
+  if(now >= T.end){
+    const late = now - T.end;
+    if(T.work) S.pomo[dkey(new Date(T.end))] = true; // الحصة كتحسب فالسلسلة
+    T.work = !T.work;
+    T.left = T.work ? 3000 : 600;
+    T.end = late < 60000 ? now + T.left*1000 : 0;
+    save(); beep();
+    if(page[0]==='home') render();
+  } else T.left = Math.ceil((T.end - now)/1000);
+  const el = document.getElementById('clock');
+  if(el) el.textContent = clock();
+}
+function startTimer(){
+  try { audio = audio || new (window.AudioContext||window.webkitAudioContext)(); audio.resume(); } catch(e){}
+  if(!S.timer.end) S.timer.end = Date.now() + S.timer.left*1000;
+  save(); tick();
+}
+function stopTimer(){ tick(); S.timer.end = 0; save(); }
+function resetTimer(){ S.timer = {work:true, left:3000, end:0}; save(); render(); }
+
+/* ===== 10. البطاقات: [السؤال، الجواب] ===== */
+const CARDS = {
+'Fonctions logarithmes':[['ln(ab)','ln a + ln b'],['(ln u)′','u′/u']],
+'Propagation d’une onde lumineuse':[['Écart angulaire','θ = λ/a'],['Indice d’un milieu','n = c/v']],
+'État d’équilibre':[['Taux d’avancement','τ = x_f/x_max'],['K dépend de','la température']],
+'Limites et continuité':[['lim sin(x)/x quand x → 0 ?','1'],['Condition de continuité de f en a','lim f(x) = f(a) quand x → a'],['Théorème des valeurs intermédiaires','f continue sur [a,b] et f(a)·f(b) < 0 ⇒ au moins une solution']],
+'Dérivation et étude de fonctions':[['Équation de la tangente en a','y = f′(a)(x − a) + f(a)'],['(u/v)′','(u′v − uv′)/v²'],['(√u)′','u′/(2√u)']],
+'Suites numériques':[['Terme général d’une suite arithmétique','uₙ = u₀ + n·r'],['Terme général d’une suite géométrique','uₙ = u₀·qⁿ']],
+'Ondes mécaniques progressives':[['Retard τ d’un point M','τ = SM / v'],['Relation entre y_M et y_S','y_M(t) = y_S(t − τ)']],
+'Ondes progressives périodiques':[['Longueur d’onde','λ = v·T = v/f'],['Points en phase','d = k·λ']],
+'Dipôle RC':[['Constante de temps','τ = RC'],['uC pendant la charge','E(1 − e^(−t/τ))'],['Énergie d’un condensateur','½·C·uC²']],
+'Transformations lentes et rapides':[['Facteurs cinétiques vus en cours','Température et concentrations'],['Un réducteur…','cède des électrons']],
+'Suivi temporel et vitesse':[['Vitesse volumique','v = (1/V)·dx/dt'],['Temps de demi-réaction','x(t½) = x_f/2']]
+};
+let deck = [], flipped = false;
+function newDeck(){
+  const all = Object.entries(CARDS).flatMap(([c,l]) => l.map(([f,b]) => ({c,f,b,id:c+'|'+f})));
+  // اللي مازال ما عرفتيهاش كتجي هي الأولى
+  deck = mix(all).sort((a,b) => (S.cards[a.id]||0) - (S.cards[b.id]||0));
+  flipped = false;
+}
+function cardsView(){
+  const k = deck[0];
+  if(!k) return '<h2>ساليتي البطاقات كاملين</h2><button class="card hi" onclick="go(\'cards\')">عاود من الأول</button>';
+  return `<h2>البطاقات: باقي ${deck.length}</h2><p class="soft"><bdi>${k.c}</bdi></p>
+  <button class="card fr" style="min-height:180px;text-align:center;font-size:1.3rem" onclick="flip()">${esc(flipped ? k.b : k.f)}</button>
+  ${flipped ? '<button class="card hi" onclick="grade(1)">عرفتها</button><button class="card" onclick="grade(0)">ما عرفتهاش</button>' : '<p class="soft">برك على البطاقة باش تقلبها.</p>'}`;
+}
+function flip(){ flipped = !flipped; render(); }
+function grade(ok){
+  const k = deck.shift();
+  S.cards[k.id] = ok; save();
+  if(!ok) deck.splice(3, 0, k); // كترجع من بعد 3 بطاقات
+  flipped = false; render();
+}
+
+/* ===== 11. المختبر =====
+   كل محاكاة: c الفصل، n السمية، p المنزلقات [رمز، سمية، أدنى، أقصى، البداية، الخطوة]
+   d(g, v, s): كترسم وكترجع القيم المحسوبة (s هو الوقت بالثواني) */
+const GREEN='#6fdcb5', HI='#ffb86b', INK='#f1eefb', SOFT='#aaa3c7';
+const seg=(g,a,b,c,d,col,w=2)=>{ g.strokeStyle=col; g.lineWidth=w; g.beginPath(); g.moveTo(a,b); g.lineTo(c,d); g.stroke(); };
+const dot=(g,x,y,r,col)=>{ g.fillStyle=col; g.beginPath(); g.arc(x,y,r,0,7); g.fill(); };
+const txt=(g,t,x,y,col=INK)=>{ g.fillStyle=col; g.font='18px sans-serif'; g.fillText(t,x,y); };
+// منحنى من 0 حتى xm، ونقطة كتحرك عليه
+function plot(g,f,xm,y0,y1,s,xl,yl,top=20){
+  const X=x=>45+x/xm*535, Y=y=>285-(y-y0)/(y1-y0)*(285-top);
+  seg(g,45,285,580,285,SOFT); seg(g,45,285,45,top,SOFT); txt(g,yl,50,top+4); txt(g,xl+' = '+(+xm.toPrecision(3)),440,310);
+  g.strokeStyle=GREEN; g.lineWidth=3; g.beginPath();
+  for(let i=0;i<=535;i++){ const x=i/535*xm; i?g.lineTo(X(x),Y(f(x))):g.moveTo(X(0),Y(f(0))); }
+  g.stroke();
+  const x=(s%6)/6*xm; dot(g,X(x),Y(f(x)),7,HI);
+}
+const SIMS=[
+{c:'Ondes mécaniques progressives',n:'موجة متوالية',p:[['l','λ (m)',1,5,2],['A','السعة (cm)',1,10,5]],d(g,v,s){
+  seg(g,0,160,600,160,SOFT,1);
+  for(let x=0;x<600;x+=4) dot(g,x,160-v.A*13*Math.sin(2*Math.PI*(x/60/v.l-s/2)),3,GREEN);
+  return 'T = 2 s, v = λ/T = '+v.l/2+' m/s';}},
+{c:'Propagation d’une onde lumineuse',n:'حيود الضوء',p:[['l','λ (nm)',400,700,600],['a','عرض الشق a (µm)',20,200,50]],d(g,v,s){
+  const col='hsl('+(700-v.l)*.9+',90%,60%)';
+  for(let x=(s*40)%25;x<270;x+=25) seg(g,x,15,x,105,col);
+  seg(g,280,10,280,55,INK,6); seg(g,280,65,280,110,INK,6);
+  const I=x=>{ const u=Math.PI*v.a*1e-6*(x-.1)/(v.l*1e-9*2); return Math.abs(u)<1e-6?1:(Math.sin(u)/u)**2; };
+  for(let i=0;i<600;i+=2){ g.globalAlpha=I(i/600*.2); seg(g,i,120,i,160,col); } g.globalAlpha=1;
+  for(let i=1;i<600;i++) seg(g,i-1,300-120*I((i-1)/3000),i,300-120*I(i/3000),col);
+  return 'D = 2 m, θ = λ/a = '+(v.l/v.a/1000).toFixed(4)+' rad, L = '+(2*v.l*2/v.a/10).toFixed(2)+' cm';}},
+{c:'Décroissance radioactive',n:'التناقص الإشعاعي',p:[['N','N₀',100,1000,500,50],['h','t½ (s)',1,10,5]],d(g,v,s){
+  const k=Math.LN2/v.h, N=t=>v.N*Math.exp(-k*t), now=(s%6)*5;
+  for(let i=0;i<v.N/10;i++) dot(g,12+i%50*11.6,14+Math.floor(i/50)*14,4,i<N(now)/10?GREEN:'#4a4466');
+  plot(g,N,30,0,v.N,s,'t (s)','N',60);
+  return 't = '+now.toFixed(1)+' s, N = '+Math.round(N(now))+', λ = '+k.toFixed(3)+' s⁻¹, a₀ = '+Math.round(k*v.N)+' Bq';}},
+{c:'Dipôle RC',n:'الشحن والتفريغ',p:[['R','R (kΩ)',1,20,10],['C','C (µF)',10,500,200,10]],d(g,v,s){
+  const T=v.R*v.C/1000;
+  plot(g,t=>t<20?6*(1-Math.exp(-t/T)):6*(1-Math.exp(-20/T))*Math.exp(-(t-20)/T),40,0,6.5,s,'t (s)','uC (V), E = 6 V');
+  return 'τ = RC = '+T.toFixed(2)+' s (شحن ومن بعد تفريغ)';}},
+{c:'Dipôle RL',n:'إقامة وانعدام التيار',p:[['R','R (Ω)',10,100,20,5],['L','L (mH)',100,1000,500,50]],d(g,v,s){
+  const T=v.L/1000/v.R, I=6/v.R*1000;
+  plot(g,t=>t<.2?I*(1-Math.exp(-t/T)):I*(1-Math.exp(-.2/T))*Math.exp(-(t-.2)/T),.4,0,I*1.1,s,'t (s)','i (mA)');
+  return 'τ = L/R = '+(T*1000).toFixed(1)+' ms, I₀ = E/R = '+I.toFixed(0)+' mA';}},
+{c:'Circuit RLC série',n:'التذبذبات الحرة',p:[['R','R (Ω)',0,100,10],['L','L (mH)',100,1000,500,50],['C','C (µF)',10,500,100,10]],d(g,v,s){
+  const L=v.L/1000, C=v.C*1e-6, a=[]; let u=6, i=0;
+  for(let n=0;n<=6000;n++){ a.push(u); i+=(-v.R*i-u)/L*5e-5; u+=i/C*5e-5; }
+  plot(g,t=>a[Math.round(t/.3*6000)],.3,-6.5,6.5,s,'t (s)','uC (V)');
+  const reg=v.R===0?'دوري':v.R<2*Math.sqrt(L/C)?'شبه دوري':'لا دوري';
+  return 'T₀ = '+(2000*Math.PI*Math.sqrt(L*C)).toFixed(1)+' ms، النظام '+reg;}},
+{c:'Modulation d’amplitude',n:'تضمين الوسع (ترددات توضيحية)',p:[['F','تردد الحاملة (Hz)',20,80,40],['f','تردد الإشارة (Hz)',1,5,2],['m','نسبة التضمين %',10,150,60,5]],d(g,v,s){
+  const env=t=>1+v.m/100*Math.cos(2*Math.PI*v.f*t);
+  for(let x=1;x<600;x++){ const y=i=>160-55*env(i/600+s/8)*Math.cos(2*Math.PI*v.F*(i/600+s/8)); seg(g,x-1,y(x-1),x,y(x),GREEN); dot(g,x,160-55*env(x/600+s/8),1,HI); }
+  return 'm = '+v.m/100+(v.m<100?'، تضمين جيد':'، فوق التضمين (m ≥ 1)')+(v.F>=10*v.f?'، F ≫ f':'');}},
+{c:'Chute verticale',n:'السقوط الحر',p:[['h','الارتفاع (m)',10,100,45,5],['g','g (m/s²)',2,25,10]],d(g,v,s){
+  const T=Math.sqrt(2*v.h/v.g), t=s%(T+1), u=Math.min(t,T), y=v.g*u*u/2;
+  seg(g,0,300,600,300,SOFT); dot(g,300,300-v.h*2.8+y*2.8-10,10,HI);
+  return 't = '+u.toFixed(2)+' s, v = '+(v.g*u).toFixed(1)+' m/s, مدة السقوط = '+T.toFixed(2)+' s';}},
+{c:'Mouvements plans',n:'حركة قذيفة (g = 9,8)',p:[['v','v₀ (m/s)',5,40,25],['a','الزاوية (°)',10,80,45]],d(g,v,s){
+  const r=v.a*Math.PI/180, vx=v.v*Math.cos(r), vy=v.v*Math.sin(r), T=2*vy/9.8;
+  const P=t=>[20+vx*t*3.3, 300-(vy*t-4.9*t*t)*3.3];
+  seg(g,0,300,600,300,SOFT);
+  for(let i=0;i<=60;i++) dot(g,...P(T*i/60),2,GREEN);
+  dot(g,...P(s%(T+.5)>T?T:s%(T+.5)),9,HI);
+  return 'المدى = '+(vx*T).toFixed(1)+' m, أقصى ارتفاع = '+(vy*vy/19.6).toFixed(1)+' m';}},
+{c:'Satellites et planètes',n:'قمر اصطناعي',p:[['h','الارتفاع (km)',200,36000,8000,200]],d(g,v,s){
+  const r=(6371+v.h)*1000, GM=3.986e14, T=2*Math.PI*Math.sqrt(r**3/GM), R=65+v.h/36000*85, a=2*Math.PI*s*1000/T;
+  dot(g,300,160,45,'#4c7bd9'); g.strokeStyle=SOFT; g.lineWidth=1; g.beginPath(); g.arc(300,160,R,0,7); g.stroke();
+  dot(g,300+R*Math.cos(a),160-R*Math.sin(a),9,HI);
+  return 'v = '+(Math.sqrt(GM/r)/1000).toFixed(2)+' km/s, T = '+(T/3600).toFixed(2)+' h';}},
+{c:'Systèmes oscillants',n:'النواس البسيط',p:[['L','الطول (cm)',20,200,100,5],['m','الكتلة (g)',100,2000,500,100]],d(g,v,s){
+  const T=2*Math.PI*Math.sqrt(v.L/981), a=.25*Math.cos(2*Math.PI*s/T), x=300+v.L*1.3*Math.sin(a), y=20+v.L*1.3*Math.cos(a);
+  seg(g,300,20,x,y,INK); dot(g,x,y,7+v.m/200,HI);
+  return 'T₀ = 2π√(L/g) = '+T.toFixed(2)+' s (ما كيتعلقش بالكتلة)';}},
+{c:'Réactions acido-basiques',n:'معايرة حمض الإيثانويك بالصودا',p:[['a','Ca (mmol/L)',10,100,50,5],['b','Cb (mmol/L)',10,100,50,5]],d(g,v,s){
+  const Ve=20*v.a/v.b;
+  const pH=V=>{ let lo=0, hi=14; for(let k=0;k<30;k++){ const m=(lo+hi)/2, h=10**-m, tot=20+V;
+      const f=h+v.b/1000*V/tot-1e-14/h-(v.a/1000*20/tot)*1.6e-5/(1.6e-5+h); f>0?lo=m:hi=m; } return lo; };
+  plot(g,pH,2*Ve,0,14,s,'Vb (mL)','pH');
+  return 'Veq = '+Ve.toFixed(1)+' mL, pH عند التكافؤ = '+pH(Ve).toFixed(1)+', 20 mL ديال الحمض';}},
+{c:'Suivi temporel et vitesse',n:'تأثير الحرارة والتركيز (نموذج توضيحي)',p:[['T','الحرارة (°C)',20,80,30,5],['C','التركيز (mmol/L)',10,100,50,5]],d(g,v,s){
+  const k=.03*2**((v.T-20)/10);
+  plot(g,t=>v.C*(1-Math.exp(-k*t)),60,0,105,s,'t (s)','x/V (mmol/L)');
+  return 't½ = '+(Math.LN2/k).toFixed(1)+' s, السرعة البدئية = '+(k*v.C).toFixed(2)+' mmol/L/s';}},
+{c:'Piles',n:'عمود دانييل Zn / Cu',p:[['R','المقاومة (Ω)',1,20,10],['t','المدة (min)',1,120,30]],d(g,v,s){
+  const I=1.1/v.R, Q=I*v.t*60;
+  [[60,'Zn (−)',SOFT],[380,'Cu (+)',HI]].forEach(([x,n,c])=>{ g.fillStyle='#373155'; g.fillRect(x,170,160,110); g.fillStyle=c; g.fillRect(x+65,120,30,140); txt(g,n,x+50,305); });
+  seg(g,140,120,140,50,INK); seg(g,140,50,460,50,INK); seg(g,460,50,460,120,INK); seg(g,200,190,400,190,GREEN,10);
+  for(let i=0;i<8;i++) dot(g,140+(i*40+s*I*150)%320,50,6,'#6cc4ff');
+  txt(g,'e⁻ →',275,35); txt(g,'pont salin',255,215);
+  return 'I = '+(I*1000).toFixed(0)+' mA, Q = I·Δt = '+Q.toFixed(0)+' C, m(Cu) = '+(Q/193000*63.5*1000).toFixed(0)+' mg (E ≈ 1,1 V)';}},
+{c:'Rotation autour d’un axe fixe',n:'دوران قرص متجانس',p:[['F','القوة F (N)',1,20,5],['R','الشعاع R (cm)',10,50,30,5],['M','الكتلة M (kg)',1,10,4]],d(g,v,s){
+  const R=v.R/100, J=v.M*R*R/2, al=v.F*R/J, t=s%4, th=al*t*t/2, r=v.R*2.6;
+  dot(g,300,160,r,'#373155'); seg(g,300,160,300+r*Math.cos(th),160-r*Math.sin(th),GREEN,5); dot(g,300,160,7,INK);
+  seg(g,300+r,160,300+r,160-v.F*6,HI,4); txt(g,'F',310+r,150-v.F*6);
+  return 'J = ½MR² = '+J.toFixed(3)+' kg·m², θ̈ = F·R/J = '+al.toFixed(1)+' rad/s², t = '+t.toFixed(1)+' s, θ̇ = '+(al*t).toFixed(1)+' rad/s';}},
+{c:'Électrolyse',n:'ترسيب النحاس (CuSO₄)',p:[['I','I (A)',1,5,2],['t','المدة (min)',1,60,20]],d(g,v,s){
+  const Q=v.I*v.t*60, ne=Q/96500, m=ne/2*63.5, ep=4+m/2;
+  g.fillStyle='#24405e'; g.fillRect(100,150,400,150);
+  g.fillStyle=SOFT; g.fillRect(170,110,20,160); g.fillRect(410,110,20,160);
+  g.fillStyle=HI; g.fillRect(190,150,ep,120);
+  seg(g,180,110,180,40,INK); seg(g,180,40,420,40,INK); seg(g,420,40,420,110,INK);
+  g.fillStyle='#373155'; g.fillRect(260,20,80,40); txt(g,'−   G   +',265,46);
+  for(let i=0;i<6;i++){ const f=(i/6+s*v.I/10)%1; dot(g,400-f*(200-ep),170+i*18,6,'#6cc4ff'); dot(g,420-f*240,40,5,GREEN); }
+  txt(g,'e⁻ ←',340,95); txt(g,'Cu²⁺ ←',270,140); txt(g,'cathode (−)',120,318); txt(g,'anode (+)',380,318);
+  return 'Q = I·Δt = '+Q.toFixed(0)+' C, n(e⁻) = Q/F = '+ne.toFixed(4)+' mol, m(Cu) = '+m.toFixed(2)+' g';}},
+{c:'Estérification et hydrolyse',n:'الأسترة والحلمأة (K = 4، كحول أولي)',p:[['h','0 أسترة / 1 حلمأة',0,1,0],['a','n₁: حمض أو إستر (mol)',1,5,1],['b','n₂: كحول أو ماء (mol)',1,5,1],['T','الحرارة (°C)',20,100,60,10]],d(g,v,s){
+  const S1=v.a+v.b, P=v.a*v.b;
+  const xf=v.h ? (-S1+Math.sqrt(S1*S1+12*P))/6 : (4*S1-Math.sqrt(16*S1*S1-48*P))/6;
+  const k=.03*2**((v.T-20)/20);
+  plot(g,t=>xf*(1-Math.exp(-k*t)),100,0,Math.min(v.a,v.b)*1.1,s,'t (min)',v.h?'n(acide) formé (mol)':'n(ester) formé (mol)');
+  return 'x_f = '+xf.toFixed(2)+' mol, المردود = '+(100*xf/Math.min(v.a,v.b)).toFixed(0)+'%. الحرارة كتسرع وما كتبدلش x_f (منحنى الزمن نموذج توضيحي)';}}
+];
+let sim=0, raf;
+const V=SIMS.map(m=>Object.fromEntries(m.p.map(p=>[p[0],p[4]])));
+function labView(){
+  return `<h2>المختبر</h2><select dir="ltr" onchange="sim=+this.value;render();startLab()">${SIMS.map((m,i)=>`<option value="${i}" ${i===sim?'selected':''}>${m.c} : ${m.n}</option>`).join('')}</select>
+  <div class="card"><canvas id="lab" dir="ltr" width="600" height="320"></canvas><p id="out" dir="auto"></p>
+  ${SIMS[sim].p.map(([k,label,min,max,,step=1])=>`<label style="display:block">${label}: <b id="v${k}">${V[sim][k]}</b><input type="range" dir="ltr" min="${min}" max="${max}" step="${step}" value="${V[sim][k]}" oninput="setLab('${k}',this.value)"></label>`).join('')}</div>`;
+}
+function setLab(k,x){ V[sim][k]=+x; document.getElementById('v'+k).textContent=x; }
+function frame(ms){
+  const c=document.getElementById('lab'); if(!c) return;
+  const g=c.getContext('2d'); g.clearRect(0,0,600,320);
+  const out=SIMS[sim].d(g,V[sim],ms/1000), el=document.getElementById('out');
+  if(el.textContent!==out) el.textContent=out;
+  raf=requestAnimationFrame(frame);
+}
+function startLab(){ cancelAnimationFrame(raf); raf=requestAnimationFrame(frame); }
+
+/* ===== 12. التقويم الشهري ===== */
+let month = 0; // 0 = هاد الشهر
+function calendar(){
+  const n = new Date(), first = new Date(n.getFullYear(), n.getMonth()+month, 1);
+  const y = first.getFullYear(), m = first.getMonth();
+  let cells = ['ح','ن','ث','ر','خ','ج','س'].map(d=>`<b>${d}</b>`).join('') + '<span></span>'.repeat(first.getDay());
+  for(let d=1; d<=new Date(y,m+1,0).getDate(); d++)
+    cells += `<span style="border-radius:8px;${studied(dkey(new Date(y,m,d)))?'background:var(--ok);color:#171427':''}">${d}</span>`;
+  return `<h2>أيام القراية: <bdi>${m+1}/${y}</bdi></h2><div class="card" style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center">${cells}</div>
+  <button onclick="month--;render()">الشهر اللي فات</button> <button onclick="month++;render()">الشهر الجاي</button>`;
+}
+
+/* ===== 13. الوطنيات: المدة بالساعات ===== */
+const EXAMS = {'Mathématiques':4,'Physique-Chimie':3,'SVT':2,'Anglais':2,'Philosophie':2};
+let an = 'Mathématiques';
+// الروابط منقولة من صفحة allcours ديال علوم فيزيائية (أول ملف فكل خانة): [العادية، الاستدراكية]
+// null = ما كاينش رابط فالصفحة، وكيبان بلاصتو زر البحث
+const ANNALES = {
+'Mathématiques':{
+ 2025:['1yxB_kiLyORwjcDprgMjGbUYe6-HoGy66','1Ea5rOpgnlhUcJmyMSU-Sfsyu1oPHNp13'],
+ 2024:['1kBoIQOTyhVekUu7xAvqiR5MU6-NW88o2','1_iM2zEVD0Sgs06hB8jvT2GKyID51YlSq'],
+ 2023:['1nf3MrwAC8DCvRUgs7DgHlDmooS4ApSaj','1sY69va-4XMV677MVMB1JwR990KfFxfvR'],
+ 2022:['1T93jkIspf1H_Nm4j8z-zU_OjvKNIAfzC','1DfWGNpjTsTmKITXFDFTz0hEr_d_QSh3g'],
+ 2021:['1DobXRDH21rflX50GbAVQ0vMqS6gAyWA8','18L_Lnj9XlUIXaon0sbWSVFlYyVaYp98x'],
+ 2020:['1VwR8u614OCedFXAsYxaMrDl0rZTYRYz3','1HkAboRoULaqPnfMSYwMwkckK8hdql-bl']},
+'Physique-Chimie':{
+ 2025:['1OlP9LTyvPg-M4UChkILPpGMS2SYXv8io','1wBHs59RGIDSWJ5F7CuBzUiz8SHcSUkmg'],
+ 2024:['1Npjuz16C2j04biQ6xWzBP-J48i594oG0','1NnxkSq_uv6oE8UbtRWBJGNqoCtGw7sXY'],
+ 2023:['1KEgEJjQctDwRFZ-MYuCvVRQZ9YGzKzgZ','140expirv00ZCamFdHftkQeDB2khXtZBN'],
+ 2022:['1qxUBIINtqNRLSVULoaHxt8QSx3t5o_FT','1Mjtakp4oB4iAes4kyoT3WxK6kFwRNGE1'],
+ 2021:['1YjHRGOWctLMDOzoKolivoSbk1qquWxWv','1IVtupaCA7HckA0NJIUGowDwqsKN_6-PT'],
+ 2020:['1kenjFYe2DMj2dVZTW0SIHoTjZKaIgqDh','1tBKHn7wKHzV0cyac2FKYDVNo-8dyoVQy']},
+'SVT':{
+ 2025:['1xXamOKx0kJb_Dv6Swi60ErU3H1aWzAww','1g3y8GxJSJcHbqe1pSfbMe7wOw4_ZR6hP'],
+ 2024:['1IZvIY-SUywUd1-yvgpC3UU4oNX8nUiBT','1jvDaZzA5Ygm3i2qGp6W5we9SWxtBp0iV'],
+ 2023:['1Acxn530wn3EONCMT_cMCv1-n83JiVLm0','1RnUwiXZxp2BCVhueZXUFw9gNI6bgXYRt'],
+ 2022:['1fxSeHuY7MKJk-mnJC5ASUj_ML_fu4FJC','1QLjCLRbeOTq0CQSrpUhf7nWUuN5U_tOx'],
+ 2021:['1-e7fUXJGkb77FoSlHK1IPUXQFvdryoEH','1D1GZh7lF4ThWvbv9jpTVnoyC_0MZk-lJ'],
+ 2020:['1jYsismdJZV0bt1XlR3tcWONZCsJ0lZEC','1Pu2wMQJn0UNsxSFFzAqGN_HLJf2wSxw-']},
+'Anglais':{
+ 2024:['1fG80EbTZrsf9WQB7mTgLz_dYrZoNjWkS','1cjxICuTOwwhI-zinob8KNfsPRCMmiXkE'],
+ 2023:['1iNTudWJKoMQgfWxCQeOLsx5X-dW_q2t-','1wxpNQ9XdTtFzdeMCNSjUCwL-akHDmTYA'],
+ 2022:['1X1kiw_ulCgfM19gDDEY9GgKvrv6NW9bF','1E9zClbCySootPLufs4lnouUouW1XNsd1'],
+ 2021:['1BaMa-a4rkpKY5nBmoS-GNeBLgVJtCVKv',null],
+ 2020:['1BigaIg8rn41EyManqLxAfpICCgIu0zDP',null]},
+'Philosophie':{
+ 2025:['1824qqOsa025fTwJnLk2MxW1stt7bPvY_',null],
+ 2024:['1_lJXppkJT3ezfTUOkgp_b15yI3IG4iy9','1PCZICShkhaJpdTQaW2Gt_clueExtErtQ'],
+ 2023:['154T2slZzJzJgLPYlzJGQT7lHgvZ5MTix','1Us_n3yHpiCaCqwumT1vddZO2CSPCmOga'],
+ 2022:['1Gqd67ZUwqbjOVEWB8kubccVi0Q-smxpy','18vyFbesUEygZz7gQM2nUUn6y625D_P-b'],
+ 2021:['1KNEZbEoz8fVoNHCDnGGRUAg9XC_Xybjd','1vnpDmPwgRsgZOplsRSZoSw8s7xMDxsMP'],
+ 2020:['1BLro4Huu4xNfZzmxYftBXiYvjyRXPz3K','1DGhyEm6W8II0t2qtPM0hjrwKFRFQ6oxr']}
+};
+const google = q => 'https://www.google.com/search?q=' + encodeURIComponent(q);
+const link = (url,label) => `<a class="btn" target="_blank" rel="noopener" href="${url}">${label}</a>`;
+function annalesView(){
+  S.passed = S.passed || {};
+  let h = `<h2>الوطنيات 2020 - 2026</h2><select onchange="an=this.value;render()">${Object.keys(EXAMS).map(x=>`<option ${x===an?'selected':''}>${x}</option>`).join('')}</select>
+  <p>ساليتي ${Object.keys(S.passed).length} من ${Object.keys(EXAMS).length*14} امتحان</p>
+  <div class="card" style="text-align:center">مؤقت الامتحان (${EXAMS[an]} ساعات)<div class="big" id="exam" dir="ltr">${examClock()}</div>
+  <p><bdi>${S.exam ? S.exam.sub : ''}</bdi></p><button class="hi" onclick="startExam()">بدا الامتحان</button> <button onclick="stopExam()">حبس</button></div>
+  ${link('https://www.allcours.com/p/allcours_027054425.html','المصدر: allcours (فيه نسخ أخرى)')}`;
+  for(let y=2026; y>=2020; y--){
+    h += `<div class="card"><b>${y}</b>` + ['العادية','الاستدراكية'].map((name,i) => {
+      const k = an+'|'+y+'|'+i, id = (ANNALES[an][y]||[])[i];
+      const full = `الامتحان الوطني ${an} علوم فيزيائية ${y} الدورة ${name}`;
+      return `<p>الدورة ${name}</p>${id ? link('https://drive.google.com/file/d/'+id+'/view','حل الموضوع') : link(google(full+' pdf'),'قلب عليها')}
+      ${link(google('تصحيح '+full),'حل التصحيح (بحث)')}
+      <button class="card ${S.passed[k]?'hi':''}" onclick="passExam('${k}')">${S.passed[k]?'✅ ساليتو':'ساليت هاد الامتحان'}</button>`;
+    }).join('') + '</div>';
+  }
+  return h;
+}
+function passExam(k){ if(S.passed[k]) delete S.passed[k]; else S.passed[k] = true; save(); render(); }
+function examClock(){
+  const t = S.exam ? Math.max(0, Math.ceil((S.exam.end - Date.now())/1000)) : EXAMS[an]*3600;
+  return [t/3600, t%3600/60, t%60].map(v=>String(Math.floor(v)).padStart(2,'0')).join(':');
+}
+function unlockAudio(){ try { audio = audio || new (window.AudioContext||window.webkitAudioContext)(); audio.resume(); } catch(e){} }
+function startExam(){
+  if(S.exam && !confirm('كاين امتحان خدام. تبدا من جديد؟')) return;
+  unlockAudio(); S.exam = {sub:an, end:Date.now()+EXAMS[an]*3600000}; save(); render();
+}
+function stopExam(){ delete S.exam; save(); render(); }
+function examTick(){
+  if(S.exam && Date.now() >= S.exam.end){
+    S.pomo[dkey(new Date(S.exam.end))] = true; delete S.exam; save(); beep(); alert('سالا الوقت ديال الامتحان'); render();
+  }
+  const el = document.getElementById('exam'); if(el) el.textContent = examClock();
+}
+
+/* ===== 14. بروف لحسن ===== */
+// المفتاح كتدخلو من التطبيق وكيتحفظ بوحدو فـ localStorage. عمرك ما تكتبو فالكود
+const getModel = () => { try { return localStorage.getItem('sellomModel') || ''; } catch(e){ return ''; } };
+const NO_MODEL = 'خاصك تعمر خانة "سمية الموديل" فالإعدادات ديال بروف لحسن، ومن بعد عاود صيفط السؤال.';
+function setModel(){
+  try { localStorage.setItem('sellomModel', document.getElementById('model').value.trim()); } catch(e){ return alert('ما تحفظش'); }
+  alert(getModel() ? 'تحفظات سمية الموديل' : NO_MODEL);
+  render();
+}
+const getKey = () => { try { return localStorage.getItem('sellomKey') || ''; } catch(e){ return ''; } };
+const chat = [];
+let busy = false;
+const QUICK = ['شرح ليا هاد الدرس من الصفر','عطيني مثال ساهل','فين كيغلطو التلاميذ في هاد الدرس؟'];
+function chatView(){
+  return `<h2>بروف لحسن</h2><p class="soft">الدرس الحالي: <bdi>${S.last||'ما ختاريتي حتى درس'}</bdi></p>
+  <details class="card"><summary>الإعدادات: مفتاح API ${getKey()?'(محفوظ)':''}</summary><input id="key" type="password" dir="ltr" placeholder="sk-ant-..."><button onclick="setKey()">حفظ المفتاح</button> <button onclick="removeKey()">مسح المفتاح</button><p>سمية الموديل</p><input id="model" dir="ltr" value="${esc(getModel())}" placeholder="claude-sonnet-5-6"><button onclick="setModel()">حفظ الموديل</button></details>
+  ${getKey() && !getModel() ? '<p class="card hi">'+NO_MODEL+'</p>' : ''}
+  ${chat.map(m=>`<div class="card" dir="auto" style="white-space:pre-wrap"><b>${m.role==='user'?'أنا':'بروف لحسن'}</b>\n${esc(m.content)}</div>`).join('')}
+  ${busy?'<p>بروف لحسن كيكتب...</p>':''}
+  ${QUICK.map((q,i)=>`<button class="card" onclick="ask(QUICK[${i}])">${q}</button>`).join('')}
+  <textarea id="msg" dir="auto" rows="3" placeholder="سول بروف لحسن"></textarea><button class="hi" onclick="ask(document.getElementById('msg').value)">صيفط</button>
+  <button onclick="copyQ()">نسخ السؤال</button>`;
+}
+function setKey(){
+  const k = document.getElementById('key').value.trim();
+  if(!k) return alert('لصق المفتاح هو الأول');
+  try { localStorage.setItem('sellomKey', k); } catch(e){ return alert('ما تحفظش'); }
+  render();
+}
+function removeKey(){ localStorage.removeItem('sellomKey'); render(); }
+function copyQ(){
+  const t = document.getElementById('msg').value.trim() || (chat.filter(m=>m.role==='user').pop()||{}).content;
+  if(!t) return alert('ما كاين حتى سؤال');
+  const full = (S.last ? 'الدرس: '+S.last+'\n' : '') + t;
+  const manual = () => prompt('انسخ من هنا', full);
+  navigator.clipboard ? navigator.clipboard.writeText(full).then(()=>alert('تنسخ'), manual) : manual();
+}
+// الجواب بلا مفتاح: قلبة فالملخصات والقوانين
+function offline(q){
+  const words = q.toLowerCase().split(/[^\p{L}]+/u).filter(w=>w.length>3);
+  let c = QUICK.includes(q) ? S.last : Object.keys(CONTENT).find(n => words.some(w => n.toLowerCase().includes(w)))
+    || Object.keys(CONTENT).find(n => words.some(w => (CONTENT[n].s+CONTENT[n].f).toLowerCase().includes(w)));
+  const d = CONTENT[c];
+  if(!d) return 'ما لقيتش الجواب فالدروس. حل شي درس فيه 📘 ولا كتب سميتو بالفرنسية، ولا استعمل "نسخ السؤال".';
+  if(q===QUICK[1]) return c+'\n'+d.e;
+  if(q===QUICK[2]) return 'رد البال لهاد النقط فـ '+c+':\n'+d.q.map(x=>'• '+x[0]+' → '+x[1]).join('\n');
+  return c+'\n'+d.s+'\n\n'+d.f;
+}
+async function ask(text){
+  const q = text.trim();
+  if(!q || busy) return;
+  if(getKey() && !getModel()) return alert(NO_MODEL);
+  chat.push({role:'user', content:q});
+  const key = getKey();
+  if(!key){ chat.push({role:'assistant', content:offline(q)}); return render(); }
+  busy = true; render();
+  const d = CONTENT[S.last];
+  const system = 'سميتك بروف لحسن، أستاذ مغربي صبور كتعاون تلميذ فـ 2 باك علوم فيزيائية. جاوب بنفس لغة السؤال (الدارجة، العربية، الفرنسية ولا الإنجليزية). شرح ببساطة وبأمثلة ساهلة، وإلا ما كنتيش متأكد قولها. الدرس الحالي: '+(S.last||'ما معروفش')+(d ? '\n'+d.s+'\n'+d.f : '');
+  try {
+    let msgs = chat.slice(-9); // آخر الرسائل، والأولى خاصها تكون ديال التلميذ
+    while(msgs[0].role !== 'user') msgs.shift();
+    const r = await fetch('https://api.anthropic.com/v1/messages', {method:'POST', headers:{
+      'content-type':'application/json', 'x-api-key':key, 'anthropic-version':'2023-06-01',
+      'anthropic-dangerous-direct-browser-access':'true'},
+      body:JSON.stringify({model:getModel(), max_tokens:2000, system, messages:msgs})});
+    const data = await r.json();
+    if(!r.ok) throw new Error(data.error ? data.error.message : r.status);
+    chat.push({role:'assistant', content:data.content.filter(b=>b.type==='text').map(b=>b.text).join('\n')});
+  } catch(e){
+    chat.push({role:'assistant', content:'ما قدرتش نتصل ('+e.message+').\nمن الدروس:\n'+offline(q)});
+  }
+  busy = false;
+  if(page[0]==='chat') render();
+}
+
+tick();
+render();
+setInterval(() => { tick(); examTick(); }, 500);
+</script>
+</body>
+</html>
